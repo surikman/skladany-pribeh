@@ -193,7 +193,7 @@ function viewWrite(){
     <label for="txt" class="hint" style="display:block;margin:10px 0 6px">${last?T.lastLine:T.yours}</label>
     <textarea id="txt" maxlength="400" placeholder="${first?T.ph1:T.ph2}">${esc(S.draft)}</textarea>
     <div class="count"><span id="cnt"></span><span>${T.max(c.maxWords)}</span></div>
-    <button class="go" id="send" data-act="send">${c.choose&&!last?T.toPick:c.choose?T.toPick:last?T.sendEnd:T.sendPass}</button>
+    <button class="go" id="send" data-act="send">${last?T.sendEnd:c.choose?T.toPick:T.sendPass}</button>
   </div>`;
 }
 
@@ -274,7 +274,8 @@ app.addEventListener('click',e=>{
   if(a==='send'){
     const text=S.draft.trim().replace(/\s+/g,' ');const n=words(text).length;
     if(!n||n>c.maxWords)return;
-    if(c.choose){if(S.pending!==text)S.sel=[];S.pending=text;S.phase='pick'}
+    if(S.turns.length===total()-1)commit(text,[]);
+    else if(c.choose){if(S.pending!==text)S.sel=[];S.pending=text;S.phase='pick'}
     else commit(text,pickRandom(text));
   }
   if(a==='commit'){
