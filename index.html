@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skladaný príbeh</title>
+<meta name="claude:search" content="Spoločenská hra na jeden mobil, ktorý si hráči podávajú: každý dopíše krátku vetu príbehu, no z cudzích viet vidí iba pár slov, vybraných náhodne alebo samotným pisateľom. Na konci sa odhalí celý vtipný príbeh veta po vete. Po slovensky aj po anglicky (Folded Story), vyzerá ako linajkový zošit so žltým zvýrazňovačom. Podobá sa na hru cadavre exquis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Caveat:wght@500;700&display=swap">
+<style>
+/* VOICE party game, playful but tidy; one phone passed around the table
+   IDEA a school notebook page folded so earlier lines hide and only a few words peek through
+   PICTURE the notebook sheet itself: ruled lines, red margin, earlier lines blacked out with highlighted words
+   COLOUR cobalt notebook cover ground, white ruled paper, red margin, yellow highlighter accent
+   TYPE Rubik for the game, Caveat handwriting for what players write
+   LAYOUT one column up to 560px; title strip, the sheet, the action button pinned under it */
+:root{color-scheme:light dark;--bg:light-dark(#2347d6,#0c1233);--paper:light-dark(#fffefa,#171d3a);--ink:light-dark(#18203d,#e9ecff);--soft:light-dark(#5b6386,#9aa3cc);--rule:light-dark(#c8d4fb,#28305a);--margin:light-dark(#e5484d,#c9474b);--hi:light-dark(#ffe14d,#f2cf2c);--hiink:#1d1a05;--bar:light-dark(#2a3050,#3b436e);--on:#fff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--on);margin:4px 2px 14px}
+.top h1{font-size:clamp(26px,7vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.top .meta{font-size:14px;opacity:.85;text-align:right;white-space:nowrap}
+.sheet{position:relative;background:var(--paper);border-radius:6px 18px 18px 6px;padding:18px 18px 22px 52px;box-shadow:0 2px 0 rgba(0,0,0,.18),0 14px 0 -6px color-mix(in srgb,var(--paper) 55%,var(--bg));background-image:linear-gradient(90deg,transparent 38px,var(--margin) 38px,var(--margin) 40px,transparent 40px),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px);background-position:0 0,0 14px}
+.sheet h2{font-size:22px;line-height:1.2;margin:2px 0 12px;font-weight:800;letter-spacing:-.01em}
+.sheet p{margin:0 0 12px}
+.hint{color:var(--soft);font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--rule)}
+.row label{font-weight:600}
+.row small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step b{min-width:2.2em;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.step button{width:44px;background:color-mix(in srgb,var(--bg) 14%,var(--paper));font-size:22px;font-weight:800;color:var(--ink)}
+.step button:disabled{opacity:.35;cursor:default}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px;margin:12px 0 4px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:transparent;border:2px solid var(--rule);border-radius:10px;padding:10px 12px}
+textarea{font-family:Caveat,cursive;font-size:28px;line-height:36px;min-height:120px;resize:vertical;border-style:dashed}
+.go{display:block;width:100%;margin-top:16px;background:var(--hi);color:var(--hiink);font-weight:800;font-size:18px;padding:12px 16px;box-shadow:0 4px 0 color-mix(in srgb,var(--hi) 55%,#000)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--hi) 55%,#000)}
+.go:disabled{opacity:.45;cursor:default;transform:none}
+.ghost{background:transparent;color:var(--on);text-decoration:underline;text-underline-offset:3px;font-size:15px;padding:8px 10px}
+.quit{min-height:36px;padding:4px 0;font-size:14px;margin-top:2px;white-space:normal;max-width:10em;text-align:right}
+.sheet .ghost{color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:10px}
+.line{margin:0 0 10px;padding-bottom:6px;border-bottom:1px dashed var(--rule)}
+.line .who{font-size:13px;color:var(--soft);display:block}
+.hand{font-family:Caveat,cursive;font-size:28px;line-height:34px;overflow-wrap:anywhere}
+.scraps{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;padding:4px 0}
+.w{font-family:Caveat,cursive;font-size:27px;line-height:1.1;background:var(--hi);color:var(--hiink);padding:1px 8px 3px;border-radius:3px;transform:rotate(var(--r,0deg))}
+.x{display:inline-block;height:14px;border-radius:3px;background:var(--bar);opacity:.55}
+.own .hand{text-decoration:underline wavy color-mix(in srgb,var(--hi) 80%,transparent);text-decoration-thickness:2px;text-underline-offset:6px}
+.count{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-top:6px}
+.count .bad{color:var(--margin);font-weight:600}
+textarea.over{border-color:var(--margin);border-style:solid;background:color-mix(in srgb,var(--margin) 12%,transparent);color:var(--margin)}
+.pass{text-align:center;padding-top:30px;padding-bottom:30px}
+.pass .big{font-size:clamp(40px,12vw,64px);line-height:1;font-weight:800;letter-spacing:-.02em;margin:8px 0 14px;overflow-wrap:anywhere}
+.phone{width:84px;height:120px;margin:0 auto 10px;display:block}
+.dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:14px 0 0}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--rule)}
+.dots i.d{background:var(--soft)}
+.dots i.n{background:var(--hi);outline:2px solid var(--hiink);outline-offset:-2px}
+.seg{display:flex;flex:none;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--bg) 14%,var(--paper))}
+.top .seg{background:color-mix(in srgb,#fff 18%,transparent)}
+.seg button{min-height:38px;padding:0 12px;border-radius:11px;background:transparent;font-weight:600;font-size:15px;color:inherit}
+.seg button[aria-pressed=true]{background:var(--hi);color:var(--hiink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.chip{font-family:Caveat,cursive;font-size:28px;line-height:1.1;padding:4px 12px 6px;border-radius:8px;border:2px dashed var(--rule);background:transparent;color:var(--ink);min-height:44px}
+button.chip[aria-pressed=true]{background:var(--hi);color:var(--hiink);border:2px solid var(--hiink);transform:rotate(-1.5deg)}
+.chip.off{opacity:.4;border-color:transparent;display:inline-flex;align-items:center}
+.mark{background:var(--hi);color:var(--hiink);border-radius:3px;padding:0 3px}
+.story{font-family:Caveat,cursive;font-size:30px;line-height:36px}
+.copied{color:var(--soft);font-size:14px;text-align:center;min-height:20px;margin-top:6px}
+.example{margin:6px 0 14px}
+@media(prefers-reduced-motion:no-preference){.fresh{animation:drop .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes drop{from{opacity:0;transform:translateY(-14px) rotate(-1.5deg)}}}
+@media(max-width:400px){.sheet{padding-left:46px;background-image:linear-gradient(90deg,transparent 32px,var(--margin) 32px,var(--margin) 34px,transparent 34px),repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px)}.hand,.story{font-size:25px}.w{font-size:24px}}
+</style>
+</head>
+<body>
+<main id="app"><div class="top"><h1>Skladaný príbeh</h1></div><div class="sheet"><p>…</p></div></main>
+<script>
+{
+const KEY='skladany-pribeh-v1';
+const DEF={names:['','',''],rounds:3,maxWords:7,show:2,minLen:3,choose:false,lang:'sk'};
+let S={phase:'setup',cfg:structuredClone(DEF),turns:[],draft:'',pending:'',sel:[],shown:0,fresh:false};
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sk=(n,one,few,many)=>n===1?one:n>=2&&n<=4?few:many;
+const en=(n,one,other)=>n===1?one:other;
+const TX={
+ sk:{title:'Skladaný príbeh',newGame:'Nová hra',ex:['tetka','bagrom'],intro:'Z cudzích viet uvidíš iba pár slov. Svoje vety vidíš celé. Na konci sa odhalí, čo z toho vzniklo.',lang:'Jazyk',players:'Hráči',player:i=>`Hráč ${i}`,playerName:i=>`Meno hráča ${i}`,rounds:'Kolá',roundsHint:'každý píše raz za kolo',maxWords:'Max. slov vo vete',show:'Slov z cudzej vety',showHint:c=>c?'vyberie ich pisateľ vety':'náhodne vybrané, rovnaké pre všetkých',mode:'Kto vyberá ukázané slová',modeRandom:'Náhoda',modeWriter:'Pisateľ',minLen:'Min. dĺžka ukázaného slova',minLenHint:'aby nevypadlo len „a“ či „na“',turns:n=>`${n} ${sk(n,'ťah','ťahy','ťahov')} spolu · čas nie je obmedzený`,start:'Začať hru',less:'Menej',more:'Viac',round:(r,R)=>`Kolo ${r} / ${R}`,turn:(t,T)=>`ťah ${t} / ${T}`,starts:'Náhodne vybraný začína',passTo:'Podaj telefón hráčovi',noPeek:'Ostatní, nekukajte.',iam:n=>`Som ${n}, ukáž mi to`,undo:n=>`Oprava: ${n} chce zmeniť svoju vetu`,quit:'Ukončiť hru',sure:'Naozaj ukončiť? Ťukni znova',yourLine:r=>`Tvoja veta · kolo ${r}`,begin:'Začni príbeh',cont:n=>`${n}, pokračuj`,firstHint:(n,c)=>`Napíš úvodnú vetu. Ostatní z nej uvidia len ${n} ${sk(n,'slovo','slová','slov')}${c?', ktoré si potom vyberieš':''}.`,contHint:'Toto z príbehu vidíš ty. Nadviaž tak, aby to dávalo zmysel… aspoň tebe.',lastLine:'Posledná veta celého príbehu',yours:'Tvoja veta',ph1:'Raz ráno sa sused zobudil…',ph2:'Pokračovanie…',max:n=>`max. ${n} ${sk(n,'slovo','slová','slov')}`,over:(n,d)=>`${n} slov, uber ${d}`,sendPass:'Odoslať a podať ďalej',sendEnd:'Odoslať a odhaliť príbeh',toPick:'Ďalej: vybrať slová',pickTitle:'Ktoré slová uvidia ostatní?',pickHint:n=>`Ťukni na ${n} ${sk(n,'slovo','slová','slov')}. Ostatní z tvojej vety uvidia iba ${n===1?'toto':'tieto'}.`,pickShort:m=>`Slová kratšie ako ${m} ${sk(m,'znak','znaky','znakov')} sa vybrať nedajú.`,picked:(a,b)=>`vybrané ${a} / ${b}`,back:'Späť k vete',story:'Príbeh',done:'Hotovo! Zhromaždite sa.',doneHint:'Príbeh sa odhalí veta po vete. Žltou sú slová, ktoré videli ostatní.',who:(n,r)=>`${n} · kolo ${r}`,whole:'Celé naraz',copy:'Kopírovať príbeh',copied:'Skopírované.',copyFail:'Kopírovanie nepovolené, označ text vyššie.',again:'Hrať znova, rovnaké nastavenie',newSetup:'Nové nastavenie',readFirst:'Prečítať prvú vetu',nextLine:'Ďalšia veta'},
+ en:{title:'Folded Story',newGame:'New game',ex:['auntie','bulldozer'],intro:'From other players’ lines you see only a few words. Your own lines you see in full. At the end the whole story is revealed.',lang:'Language',players:'Players',player:i=>`Player ${i}`,playerName:i=>`Name of player ${i}`,rounds:'Rounds',roundsHint:'everyone writes once per round',maxWords:'Max words per line',show:'Words shown from a line',showHint:c=>c?'picked by the line’s writer':'picked at random, same for everyone',mode:'Who picks the shown words',modeRandom:'Random',modeWriter:'Writer',minLen:'Min length of a shown word',minLenHint:'so you don’t just get “a” or “of”',turns:n=>`${n} ${en(n,'turn','turns')} in total · no time limit`,start:'Start game',less:'Fewer',more:'More',round:(r,R)=>`Round ${r} / ${R}`,turn:(t,T)=>`turn ${t} / ${T}`,starts:'Randomly chosen to start',passTo:'Pass the phone to',noPeek:'Everyone else, no peeking.',iam:n=>`I’m ${n}, show me`,undo:n=>`Fix: ${n} wants to change their line`,quit:'End game',sure:'Really end? Tap again',yourLine:r=>`Your line · round ${r}`,begin:'Start the story',cont:n=>`${n}, carry on`,firstHint:(n,c)=>`Write the opening line. The others will see only ${n} ${en(n,'word','words')} of it${c?', which you pick next':''}.`,contHint:'This is what you get to see. Continue so it makes sense… at least to you.',lastLine:'The very last line of the story',yours:'Your line',ph1:'One morning the neighbour woke up…',ph2:'And then…',max:n=>`max ${n} ${en(n,'word','words')}`,over:(n,d)=>`${n} words, remove ${d}`,sendPass:'Send and pass the phone',sendEnd:'Send and reveal the story',toPick:'Next: pick the words',pickTitle:'Which words will the others see?',pickHint:n=>`Tap ${n} ${en(n,'word','words')}. That’s all the others will see of your line.`,pickShort:m=>`Words shorter than ${m} ${en(m,'character','characters')} can’t be picked.`,picked:(a,b)=>`picked ${a} / ${b}`,back:'Back to the line',story:'The story',done:'Done! Gather round.',doneHint:'The story is revealed line by line. Highlighted are the words the others saw.',who:(n,r)=>`${n} · round ${r}`,whole:'All at once',copy:'Copy the story',copied:'Copied.',copyFail:'Copy not allowed, select the text above.',again:'Play again, same settings',newSetup:'New settings',readFirst:'Read the first line',nextLine:'Next line'}
+};
+const L=()=>TX[S.cfg.lang]||TX.sk;
+const N=()=>S.cfg.names.length;
+const total=()=>N()*S.cfg.rounds;
+const cur=()=>((S.start||0)+S.turns.length)%N();
+const newStart=()=>{S.start=Math.floor(Math.random()*N())};
+const nameOf=i=>S.cfg.names[i]?.trim()||L().player(i+1);
+const words=t=>t.trim().split(/\s+/).filter(Boolean);
+const core=w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
+const letters=w=>(w.match(/[\p{L}\p{N}]/gu)||[]).length;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rot=()=>`${(Math.random()*5-2.5).toFixed(1)}deg`;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cores=text=>words(text).map(core).filter(Boolean);
+
+function eligible(text){
+  const ws=cores(text);
+  let pool=ws.map((w,i)=>i).filter(i=>letters(ws[i])>=S.cfg.minLen);
+  if(!pool.length)pool=ws.map((w,i)=>i);
+  return pool;
+}
+function pickRandom(text){
+  const ws=cores(text);
+  let pool=ws.map((w,i)=>i).filter(i=>letters(ws[i])>=S.cfg.minLen);
+  if(!pool.length)pool=ws.map((w,i)=>i).sort((a,b)=>letters(ws[b])-letters(ws[a])).slice(0,1);
+  return shuffle(pool).slice(0,S.cfg.show).map(i=>({w:ws[i],i,r:rot()}));
+}
+const need=text=>Math.min(S.cfg.show,eligible(text).length);
+
+function stepper(id,val,min,max){
+  return `<div class="step"><button data-act="dec" data-k="${id}" aria-label="${L().less}" ${val<=min?'disabled':''}>−</button><b>${val}</b><button data-act="inc" data-k="${id}" aria-label="${L().more}" ${val>=max?'disabled':''}>+</button></div>`;
+}
+function seg(k,opts){
+  return `<div class="seg" role="group">${opts.map(([v,t])=>`<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(S.cfg[k])===v}">${t}</button>`).join('')}</div>`;
+}
+const LIM={players:[2,12],rounds:[1,10],maxWords:[2,30],show:[1,6],minLen:[1,6]};
+
+function viewSetup(){
+  const c=S.cfg,T=L();
+  return `<div class="top"><h1>${T.title}</h1>${seg('lang',[['sk','SK'],['en','EN']])}</div>
+  <div class="sheet">
+    <h2>${T.newGame}</h2>
+    <div class="example" aria-hidden="true">
+      <div class="scraps"><span class="x" style="width:58px"></span><span class="w" style="--r:-2deg">${T.ex[0]}</span><span class="x" style="width:34px"></span><span class="x" style="width:70px"></span><span class="w" style="--r:1.6deg">${T.ex[1]}</span><span class="x" style="width:40px"></span></div>
+      <p class="hint">${T.intro}</p>
+    </div>
+    <div class="row"><label>${T.players}</label>${stepper('players',c.names.length,...LIM.players)}</div>
+    <div class="names">${c.names.map((n,i)=>`<input type="text" id="name-${i}" data-name="${i}" value="${esc(n)}" placeholder="${T.player(i+1)}" maxlength="20" aria-label="${T.playerName(i+1)}">`).join('')}</div>
+    <div class="row"><label>${T.rounds}<small>${T.roundsHint}</small></label>${stepper('rounds',c.rounds,...LIM.rounds)}</div>
+    <div class="row"><label>${T.maxWords}</label>${stepper('maxWords',c.maxWords,...LIM.maxWords)}</div>
+    <div class="row"><label>${T.mode}</label>${seg('choose',[['false',T.modeRandom],['true',T.modeWriter]])}</div>
+    <div class="row"><label>${T.show}<small>${T.showHint(c.choose)}</small></label>${stepper('show',c.show,...LIM.show)}</div>
+    <div class="row"><label>${T.minLen}<small>${T.minLenHint}</small></label>${stepper('minLen',c.minLen,...LIM.minLen)}</div>
+    <p class="hint" style="margin-top:12px">${T.turns(total())}</p>
+    <button class="go" data-act="start">${T.start}</button>
+  </div>`;
+}
+
+const quitBtn=()=>`<br><button class="ghost quit" data-act="quit">${L().quit}</button>`;
+function header(){
+  const t=S.turns.length,T=L();
+  return `<div class="top"><h1>${T.title}</h1><div class="meta">${T.round(Math.floor(t/N())+1,S.cfg.rounds)}<br>${T.turn(t+1,total())}${quitBtn()}</div></div>`;
+}
+function dots(){
+  let h='';for(let i=0;i<total();i++)h+=`<i class="${i<S.turns.length?'d':i===S.turns.length?'n':''}"></i>`;
+  return `<div class="dots" aria-hidden="true">${h}</div>`;
+}
+const phoneSvg=`<svg class="phone" viewBox="0 0 84 120" aria-hidden="true"><rect x="10" y="6" width="64" height="108" rx="12" fill="var(--bar)"/><rect x="16" y="16" width="52" height="84" rx="4" fill="var(--hi)"/><rect x="22" y="30" width="30" height="6" rx="3" fill="var(--hiink)" opacity=".75"/><rect x="22" y="44" width="40" height="6" rx="3" fill="var(--hiink)" opacity=".35"/><rect x="22" y="58" width="22" height="6" rx="3" fill="var(--hiink)" opacity=".35"/><circle cx="42" cy="107" r="3" fill="var(--paper)"/></svg>`;
+
+function viewHandoff(){
+  const t=S.turns.length,p=cur(),prev=t>0?S.turns[t-1].p:null,T=L();
+  return `${header()}<div class="sheet pass">${phoneSvg}
+    <p class="hint">${t===0?T.starts:T.passTo}</p>
+    <div class="big">${esc(nameOf(p))}</div>
+    <p class="hint">${T.noPeek}</p>
+    <button class="go" data-act="reveal-turn">${esc(T.iam(nameOf(p)))}</button>
+    ${dots()}
+    ${prev!==null?`<div class="links"><button class="ghost" data-act="undo">${esc(T.undo(nameOf(prev)))}</button></div>`:''}
+  </div>`;
+}
+
+function lineHtml(turn,p,idx){
+  if(turn.p===p)return `<div class="line own"><span class="who">${L().yourLine(Math.floor(idx/N())+1)}</span><div class="hand">${esc(turn.text)}</div></div>`;
+  const hidden=Math.max(0,words(turn.text).length-turn.picks.length);
+  const bars=Array.from({length:Math.min(hidden,6)},()=>`<span class="x" style="width:${28+Math.floor(Math.random()*46)}px"></span>`);
+  const items=shuffle([...turn.picks.map(o=>`<span class="w" style="--r:${o.r}">${esc(o.w)}</span>`),...bars]);
+  return `<div class="line"><span class="who">${esc(nameOf(turn.p))}</span><div class="scraps">${items.join('')}</div></div>`;
+}
+
+function viewWrite(){
+  const t=S.turns.length,p=cur(),first=t===0,T=L(),c=S.cfg;
+  const prev=S.turns.map((tu,i)=>lineHtml(tu,p,i)).join('');
+  const last=t===total()-1;
+  return `${header()}<div class="sheet">
+    <h2>${first?T.begin:esc(T.cont(nameOf(p)))}</h2>
+    ${first?`<p class="hint">${T.firstHint(c.show,c.choose)}</p>`:`<p class="hint">${T.contHint}</p>${prev}`}
+    <label for="txt" class="hint" style="display:block;margin:10px 0 6px">${last?T.lastLine:T.yours}</label>
+    <textarea id="txt" maxlength="400" placeholder="${first?T.ph1:T.ph2}">${esc(S.draft)}</textarea>
+    <div class="count"><span id="cnt"></span><span>${T.max(c.maxWords)}</span></div>
+    <button class="go" id="send" data-act="send">${c.choose&&!last?T.toPick:c.choose?T.toPick:last?T.sendEnd:T.sendPass}</button>
+  </div>`;
+}
+
+function viewPick(){
+  const T=L(),text=S.pending,el=new Set(eligible(text)),n=need(text),last=S.turns.length===total()-1;
+  let k=0;
+  const chips=words(text).map(w=>{const c=core(w);if(!c)return `<span class="chip off">${esc(w)}</span>`;const i=k++;
+    return el.has(i)?`<button class="chip" data-act="toggle" data-i="${i}" aria-pressed="${S.sel.includes(i)}">${esc(w)}</button>`:`<span class="chip off">${esc(w)}</span>`}).join('');
+  const short=cores(text).length>el.size;
+  return `${header()}<div class="sheet">
+    <h2>${T.pickTitle}</h2>
+    <p class="hint">${T.pickHint(n)}${short?' '+T.pickShort(S.cfg.minLen):''}</p>
+    <div class="chips">${chips}</div>
+    <div class="count"><span>${T.picked(S.sel.length,n)}</span></div>
+    <button class="go" id="send" data-act="commit" ${S.sel.length===n?'':'disabled'}>${last?T.sendEnd:T.sendPass}</button>
+    <div class="links"><button class="ghost" data-act="back">${T.back}</button></div>
+  </div>`;
+}
+
+function markedText(turn){
+  const idx=new Set(turn.picks.map(o=>o.i));let k=0;
+  return words(turn.text).map(w=>{const c=core(w);const i=c?k++:-1;return idx.has(i)?`<span class="mark">${esc(w)}</span>`:esc(w)}).join(' ');
+}
+
+function viewReveal(){
+  const n=S.shown,all=n>=S.turns.length,T=L();
+  const lines=S.turns.slice(0,n).map((tu,i)=>`<div class="line${S.fresh&&i===n-1?' fresh':''}"><span class="who">${esc(T.who(nameOf(tu.p),Math.floor(i/N())+1))}</span><div class="hand">${markedText(tu)}</div></div>`).join('');
+  return `<div class="top"><h1>${T.story}</h1><div class="meta">${n} / ${S.turns.length}${all?'':quitBtn()}</div></div><div class="sheet">
+    ${n===0?`<h2>${T.done}</h2><p class="hint">${T.doneHint}</p>`:''}
+    ${lines}
+    ${all?`<h2 style="margin-top:18px">${T.whole}</h2><p class="story">${esc(S.turns.map(t=>t.text.trim()).join(' '))}</p>
+      <button class="go" data-act="copy">${T.copy}</button><div class="copied" id="copied" aria-live="polite"></div>
+      <div class="links"><button class="ghost" data-act="again">${T.again}</button><button class="ghost" data-act="quit">${T.newSetup}</button></div>`
+    :`<button class="go" data-act="next">${n===0?T.readFirst:T.nextLine}</button>`}
+  </div>`;
+}
+
+function render(){
+  document.documentElement.lang=S.cfg.lang;
+  const v={setup:viewSetup,handoff:viewHandoff,write:viewWrite,pick:viewPick,reveal:viewReveal}[S.phase]||viewSetup;
+  app.innerHTML=v();
+  S.fresh=false;
+  if(S.phase==='write'){
+    const ta=document.getElementById('txt');ta.addEventListener('input',()=>{S.draft=ta.value;upd();save()});upd();
+  }
+  save();
+}
+function upd(){
+  const n=words(S.draft).length,max=S.cfg.maxWords,el=document.getElementById('cnt'),b=document.getElementById('send'),ta=document.getElementById('txt');
+  el.innerHTML=n>max?`<span class="bad">${L().over(n,n-max)}</span>`:`${n} / ${max}`;
+  b.disabled=n===0||n>max;
+  ta.classList.toggle('over',n>max);ta.setAttribute('aria-invalid',n>max?'true':'false');
+}
+function commit(text,picks){
+  S.turns.push({p:cur(),text,picks});S.draft='';S.pending='';S.sel=[];
+  if(S.turns.length>=total()){S.phase='reveal';S.shown=0}else S.phase='handoff';
+}
+const reset=()=>{S.turns=[];S.draft='';S.pending='';S.sel=[];S.shown=0};
+
+app.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!==undefined){S.cfg.names[+i]=e.target.value;save()}});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act,k=b.dataset.k,c=S.cfg;
+  if(a==='inc'||a==='dec'){
+    const d=a==='inc'?1:-1;
+    if(k==='players'){const n=Math.min(LIM.players[1],Math.max(LIM.players[0],c.names.length+d));while(c.names.length<n)c.names.push('');c.names.length=n}
+    else c[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],c[k]+d));
+    render();document.querySelector(`[data-k="${k}"][data-act="${a}"]`)?.focus();return;
+  }
+  if(a==='set'){c[k]=k==='choose'?b.dataset.v==='true':b.dataset.v;render();document.querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`)?.focus();return}
+  if(a==='toggle'){
+    const i=+b.dataset.i,n=need(S.pending);
+    if(S.sel.includes(i))S.sel=S.sel.filter(x=>x!==i);else{S.sel.push(i);while(S.sel.length>n)S.sel.shift()}
+    render();document.querySelector(`[data-act="toggle"][data-i="${i}"]`)?.focus();return;
+  }
+  if(a==='start'){c.names=c.names.map(n=>n.trim());newStart();reset();S.phase='handoff'}
+  if(a==='reveal-turn')S.phase='write';
+  if(a==='send'){
+    const text=S.draft.trim().replace(/\s+/g,' ');const n=words(text).length;
+    if(!n||n>c.maxWords)return;
+    if(c.choose){if(S.pending!==text)S.sel=[];S.pending=text;S.phase='pick'}
+    else commit(text,pickRandom(text));
+  }
+  if(a==='commit'){
+    const ws=cores(S.pending);if(S.sel.length!==need(S.pending))return;
+    commit(S.pending,shuffle(S.sel.map(i=>({w:ws[i],i,r:rot()}))));
+  }
+  if(a==='back'){S.draft=S.pending;S.phase='write'}
+  if(a==='undo'){const last=S.turns.pop();if(last){S.draft=last.text;S.pending=last.text;S.sel=last.picks.map(o=>o.i);S.phase='write'}}
+  if(a==='next'){S.shown++;S.fresh=true}
+  if(a==='again'){newStart();reset();S.phase='handoff'}
+  if(a==='quit'){
+    if(!(S.phase==='reveal'&&S.shown>=S.turns.length)&&!b.dataset.sure){b.dataset.sure='1';b.textContent=L().sure;return}
+    reset();S.phase='setup';
+  }
+  if(a==='copy'){
+    const txt=S.turns.map(t=>t.text.trim()).join(' ');const out=document.getElementById('copied');
+    navigator.clipboard?.writeText(txt).then(()=>{out.textContent=L().copied},()=>{out.textContent=L().copyFail});
+    return;
+  }
+  const freshLine=a==='next';
+  render();
+  if(freshLine){const lines=app.querySelectorAll('.line');const el=lines[lines.length-1];el?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  else if(S.phase==='write'&&S.turns.length>0)document.getElementById('send')?.scrollIntoView({block:'end'});
+  else window.scrollTo({top:0});
+});
+
+function start(data){
+  let d=data&&data.phase?data:null;
+  if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){d=null}}
+  if(d&&d.cfg&&Array.isArray(d.cfg.names)&&Array.isArray(d.turns))S={...S,...d,cfg:{...DEF,...d.cfg,names:d.cfg.names.map(n=>/^(Hráč|Player) \d+$/.test(n)?'':n)}};
+  if(!Array.isArray(S.sel))S.sel=[];
+  if(S.phase==='pick'){S.draft=S.pending||S.draft;S.phase='handoff'}
+  if(S.phase==='write')S.phase=S.turns.length>=total()?'reveal':'handoff';
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
